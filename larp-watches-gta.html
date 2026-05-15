@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LARP WATCHES GTA — The GTA's Watch Plug</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #0a0a0a;
+    --card-bg: #111111;
+    --gold: #c9a84c;
+    --gold-dim: rgba(201,168,76,0.15);
+    --gold-glow: rgba(201,168,76,0.4);
+    --white: #ffffff;
+    --grey: #888888;
+    --grey-light: #555555;
+    --border: rgba(201,168,76,0.25);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ─── HERO ─── */
+  #hero {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #hero-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  #particle-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .shimmer-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(201,168,76,0.015) 2px,
+      rgba(201,168,76,0.015) 4px
+    );
+    animation: scanline 8s linear infinite;
+  }
+
+  @keyframes scanline {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 400px; }
+  }
+
+  .scan-sweep {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 0%, rgba(201,168,76,0.04) 50%, transparent 100%);
+    background-size: 100% 200%;
+    animation: sweep 6s ease-in-out infinite;
+  }
+
+  @keyframes sweep {
+    0%, 100% { background-position: 0 -100%; }
+    50% { background-position: 0 100%; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    color: var(--gold);
+    text-transform: uppercase;
+    opacity: 0;
+    margin-bottom: 16px;
+  }
+
+  .hero-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 10vw, 140px);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    color: var(--white);
+    opacity: 0;
+    text-shadow: 0 0 80px rgba(201,168,76,0.2);
+  }
+
+  .hero-headline span {
+    color: var(--gold);
+    display: block;
+  }
+
+  .hero-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(13px, 1.5vw, 16px);
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-top: 18px;
+    opacity: 0;
+  }
+
+  /* ─── COUNTDOWN ─── */
+  .countdown-wrapper {
+    margin-top: 36px;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .countdown-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .countdown-blocks {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .countdown-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 80px;
+    height: 90px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    justify-content: center;
+    position: relative;
+    animation: blockGlow 3s ease-in-out infinite;
+  }
+
+  @keyframes blockGlow {
+    0%, 100% { box-shadow: 0 0 10px rgba(201,168,76,0.15), inset 0 0 10px rgba(201,168,76,0.03); }
+    50% { box-shadow: 0 0 20px rgba(201,168,76,0.3), inset 0 0 15px rgba(201,168,76,0.06); }
+  }
+
+  .countdown-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--gold);
+    line-height: 1;
+    overflow: hidden;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .countdown-num-inner {
+    display: block;
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.3s;
+  }
+
+  .countdown-num-inner.flip {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  .countdown-unit {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--grey);
+    text-transform: uppercase;
+  }
+
+  .countdown-colon {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 18px;
+    animation: colonPulse 1s step-start infinite;
+  }
+
+  @keyframes colonPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .countdown-date {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--grey-light);
+    text-transform: uppercase;
+  }
+
+  .countdown-live {
+    display: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .hero-cta-wrap {
+    margin-top: 32px;
+    pointer-events: auto;
+    opacity: 0;
+  }
+
+  .btn-primary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.2em;
+    color: var(--white);
+    background: transparent;
+    border: 1px solid var(--gold);
+    padding: 16px 48px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    position: relative;
+    transition: all 0.3s ease;
+    animation: ctaPulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes ctaPulse {
+    0%, 100% { box-shadow: 0 0 15px rgba(201,168,76,0.2); }
+    50% { box-shadow: 0 0 35px rgba(201,168,76,0.5); }
+  }
+
+  .btn-primary:hover {
+    background: var(--gold-dim);
+    box-shadow: 0 0 40px var(--gold-glow);
+    color: var(--gold);
+    animation: none;
+  }
+
+  .scroll-indicator {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.4;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 50px;
+    background: linear-gradient(180deg, var(--gold) 0%, transparent 100%);
+    animation: scrollDrop 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollDrop {
+    0% { transform: scaleY(0); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+    51% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* ─── MARQUEE ─── */
+  .marquee-strip {
+    background: var(--black);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .marquee-track {
+    display: inline-flex;
+    animation: marqueeScroll 18s linear infinite;
+  }
+
+  .marquee-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--white);
+    padding: 0 40px;
+  }
+
+  .marquee-item .dot {
+    color: var(--gold);
+    margin: 0 16px;
+  }
+
+  @keyframes marqueeScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* ─── SECTIONS ─── */
+  section {
+    position: relative;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0.7;
+  }
+
+  /* ─── WHAT WE DO ─── */
+  #what-we-do {
+    padding: 120px 8vw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .wwd-left .statement {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 4vw, 64px);
+    line-height: 1.05;
+    color: var(--white);
+    letter-spacing: 0.02em;
+  }
+
+  .wwd-left .statement em {
+    color: var(--gold);
+    font-style: normal;
+  }
+
+  .wwd-left p {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--grey);
+    margin-top: 24px;
+    max-width: 400px;
+    font-weight: 300;
+  }
+
+  .stat-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    padding: 28px 32px;
+    opacity: 0;
+    transform: translateY(30px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--gold);
+  }
+
+  .stat-card h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .stat-card p {
+    font-size: 13px;
+    color: var(--grey);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* ─── TIERS (Horizontal Scroll) ─── */
+  #tiers {
+    padding: 80px 0;
+    overflow: hidden;
+  }
+
+  .tiers-header {
+    padding: 0 8vw;
+    margin-bottom: 60px;
+  }
+
+  .tiers-header h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5vw, 72px);
+    letter-spacing: 0.03em;
+  }
+
+  #tiers-pin-wrapper {
+    position: relative;
+  }
+
+  .tiers-track {
+    display: flex;
+    gap: 24px;
+    padding: 20px 8vw 60px;
+    width: max-content;
+  }
+
+  .tier-card {
+    width: 340px;
+    min-height: 460px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    padding: 40px 36px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    flex-shrink: 0;
+    transition: border-color 0.3s ease;
+    transform-style: preserve-3d;
+    transform: perspective(1000px);
+    will-change: transform;
+  }
+
+  .tier-card:hover {
+    border-color: var(--gold);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 30px rgba(201,168,76,0.1);
+  }
+
+  .tier-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+  }
+
+  .tier-1::after { background: #4a6fa5; }
+  .tier-2::after { background: #5a8a5a; }
+  .tier-3::after { background: #8a5a8a; }
+  .tier-4::after { background: var(--gold); }
+
+  .tier-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    line-height: 1;
+    position: absolute;
+    top: -10px;
+    right: 20px;
+    opacity: 0.04;
+    color: var(--white);
+    pointer-events: none;
+  }
+
+  .tier-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border: 1px solid currentColor;
+    display: inline-block;
+    margin-bottom: 28px;
+    width: fit-content;
+  }
+
+  .tier-1 .tier-badge { color: #4a6fa5; }
+  .tier-2 .tier-badge { color: #5a8a5a; }
+  .tier-3 .tier-badge { color: #8a5a8a; }
+  .tier-4 .tier-badge { color: var(--gold); }
+
+  .tier-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .tier-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 0.02em;
+    color: var(--white);
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+
+  .tier-nickname {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 0.05em;
+    margin-bottom: 20px;
+    margin-top: 8px;
+  }
+
+  .tier-1 .tier-nickname { color: #4a6fa5; }
+  .tier-2 .tier-nickname { color: #5a8a5a; }
+  .tier-3 .tier-nickname { color: #8a5a8a; }
+  .tier-4 .tier-nickname { color: var(--gold); }
+
+  .tier-desc {
+    font-size: 13px;
+    color: var(--grey);
+    line-height: 1.7;
+    font-weight: 300;
+    flex: 1;
+  }
+
+  .tier-coming {
+    margin-top: 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--grey-light);
+    text-transform: uppercase;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 16px;
+  }
+
+  .tier-4 .tier-coming {
+    color: var(--gold);
+    opacity: 0.7;
+  }
+
+  /* ─── PRE-ORDER ─── */
+  #preorder {
+    padding: 120px 8vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #preorder::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1px;
+    height: 80px;
+    background: linear-gradient(180deg, var(--gold) 0%, transparent 100%);
+  }
+
+  .form-heading {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 6vw, 88px);
+    letter-spacing: 0.03em;
+    margin-bottom: 12px;
+  }
+
+  .form-sub {
+    font-size: 14px;
+    color: var(--grey);
+    max-width: 500px;
+    line-height: 1.8;
+    margin-bottom: 56px;
+    font-weight: 300;
+    letter-spacing: 0.05em;
+  }
+
+  #preorder-form {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .form-group label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .form-group input {
+    background: rgba(255,255,255,0.03);
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    color: var(--white);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    padding: 14px 0;
+    outline: none;
+    transition: border-color 0.3s ease;
+    width: 100%;
+    letter-spacing: 0.05em;
+  }
+
+  .form-group input:focus {
+    border-bottom-color: var(--gold);
+    background: rgba(201,168,76,0.03);
+  }
+
+  .form-group input::placeholder {
+    color: var(--grey-light);
+    font-size: 13px;
+  }
+
+  .radio-group {
+    text-align: left;
+  }
+
+  .radio-group label.group-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .radio-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .radio-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 12px 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .radio-opt:hover {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+  }
+
+  .radio-opt input[type="radio"] {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--grey-light);
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+    margin: 0;
+    padding: 0;
+  }
+
+  .radio-opt input[type="radio"]:checked {
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 8px var(--gold-glow);
+  }
+
+  .radio-opt span {
+    font-size: 13px;
+    color: var(--grey);
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    transition: color 0.2s ease;
+  }
+
+  .radio-opt:has(input:checked) span {
+    color: var(--white);
+  }
+
+  .radio-opt:has(input:checked) {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+  }
+
+  .btn-submit {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.25em;
+    color: var(--white);
+    background: transparent;
+    border: 1px solid var(--gold);
+    padding: 18px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.3s ease;
+    margin-top: 8px;
+  }
+
+  .btn-submit:hover {
+    background: var(--gold);
+    color: var(--black);
+    box-shadow: 0 0 40px var(--gold-glow);
+  }
+
+  /* ─── VOUCHER ─── */
+  #voucher {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .voucher-card {
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--gold);
+    padding: 60px 48px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 0 60px rgba(201,168,76,0.15);
+    opacity: 0;
+    transform: translateY(40px) scale(0.97);
+  }
+
+  .voucher-card::before, .voucher-card::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-color: var(--gold);
+    border-style: solid;
+  }
+
+  .voucher-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .voucher-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .voucher-in {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 88px);
+    color: var(--white);
+    letter-spacing: 0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .voucher-code-wrap {
+    background: rgba(201,168,76,0.08);
+    border: 1px dashed rgba(201,168,76,0.4);
+    padding: 20px 32px;
+    margin: 28px 0;
+    display: inline-block;
+  }
+
+  .voucher-code-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .voucher-code {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    font-weight: 700;
+  }
+
+  .voucher-off {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--grey);
+    letter-spacing: 0.1em;
+    margin-bottom: 28px;
+    font-weight: 300;
+  }
+
+  .voucher-follow {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-decoration: none;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 60px 8vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.15em;
+    color: var(--white);
+  }
+
+  .footer-logo span {
+    color: var(--gold);
+  }
+
+  .footer-tag {
+    font-size: 12px;
+    color: var(--grey);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  .footer-ig {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    transition: opacity 0.2s;
+  }
+
+  .footer-ig:hover { opacity: 0.7; }
+
+  .footer-legal {
+    font-size: 11px;
+    color: var(--grey-light);
+    max-width: 500px;
+    line-height: 1.6;
+    margin-top: 8px;
+    letter-spacing: 0.03em;
+  }
+
+  .footer-divider {
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+  }
+
+  /* ─── MOBILE ─── */
+  @media (max-width: 768px) {
+    #what-we-do {
+      grid-template-columns: 1fr;
+      gap: 48px;
+      padding: 80px 6vw;
+    }
+
+    .wwd-left p { max-width: 100%; }
+
+    .tiers-track {
+      padding: 20px 6vw 40px;
+    }
+
+    .tier-card { width: 300px; }
+
+    #preorder { padding: 80px 6vw; }
+
+    .radio-options { grid-template-columns: 1fr; }
+
+    .countdown-blocks { gap: 6px; }
+    .countdown-block { width: 66px; height: 78px; }
+    .countdown-num { font-size: 38px; height: 42px; }
+
+    .countdown-colon { font-size: 28px; }
+
+    .hero-headline { font-size: clamp(48px, 14vw, 100px); }
+  }
+
+  @media (max-width: 480px) {
+    .countdown-blocks {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .countdown-colon:last-of-type {
+      display: none;
+    }
+
+    .countdown-block { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section id="hero">
+  <canvas id="particle-canvas"></canvas>
+  <canvas id="hero-canvas"></canvas>
+  <div class="shimmer-overlay"></div>
+  <div class="scan-sweep"></div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">GTA's Premier Watch Source</p>
+    <h1 class="hero-headline">THE GTA'S<span>WATCH PLUG</span></h1>
+    <p class="hero-sub">Premium homage timepieces. Delivered to your wrist.</p>
+
+    <div class="countdown-wrapper" id="countdown-wrapper">
+      <div class="countdown-label">Drop 1 Opens In</div>
+      <div class="countdown-blocks">
+        <div class="countdown-block" id="cd-days">
+          <div class="countdown-num"><span class="countdown-num-inner" id="num-days">00</span></div>
+          <div class="countdown-unit">Days</div>
+        </div>
+        <div class="countdown-colon">:</div>
+        <div class="countdown-block" id="cd-hours">
+          <div class="countdown-num"><span class="countdown-num-inner" id="num-hours">00</span></div>
+          <div class="countdown-unit">Hrs</div>
+        </div>
+        <div class="countdown-colon">:</div>
+        <div class="countdown-block" id="cd-mins">
+          <div class="countdown-num"><span class="countdown-num-inner" id="num-mins">00</span></div>
+          <div class="countdown-unit">Min</div>
+        </div>
+        <div class="countdown-colon">:</div>
+        <div class="countdown-block" id="cd-secs">
+          <div class="countdown-num"><span class="countdown-num-inner" id="num-secs">00</span></div>
+          <div class="countdown-unit">Sec</div>
+        </div>
+      </div>
+      <div class="countdown-date">June 1, 2025</div>
+      <a href="#preorder" class="countdown-live" id="countdown-live">Drop 1 Is Live — Shop Now</a>
+    </div>
+
+    <div class="hero-cta-wrap">
+      <a href="#preorder" class="btn-primary">SECURE YOUR SPOT</a>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════ MARQUEE ═══════════════════ -->
+<div class="marquee-strip">
+  <div class="marquee-track" id="marquee-track">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- ═══════════════════ WHAT WE DO ═══════════════════ -->
+<section id="what-we-do">
+  <div class="wwd-left">
+    <p class="section-label">What We Do</p>
+    <h2 class="statement">We source the world's best <em>homage timepieces</em> so you can wear premium without the <em>premium price tag.</em></h2>
+    <p>No fakes. No counterfeits. Pure homage — legally manufactured watches that carry their own identity and deliver the look, the feel, and the flex at a fraction of the cost.</p>
+  </div>
+  <div class="stat-cards">
+    <div class="stat-card">
+      <h3>Inspired by Icons</h3>
+      <p>Designs drawn from the most legendary watches ever made — refined for the streets of the GTA.</p>
+    </div>
+    <div class="stat-card">
+      <h3>Your Own Branding</h3>
+      <p>Every piece carries its own identity. Not a fake logo — its own clean, credible presence on your wrist.</p>
+    </div>
+    <div class="stat-card">
+      <h3>GTA Delivered</h3>
+      <p>Local pickup available across the GTA. Canada Post shipping for everyone else. Discreet packaging always.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ MARQUEE 2 ═══════════════════ -->
+<div class="marquee-strip">
+  <div class="marquee-track" id="marquee-track-2"></div>
+</div>
+
+<!-- ═══════════════════ TIERS ═══════════════════ -->
+<section id="tiers">
+  <div class="tiers-header">
+    <p class="section-label">The Collection</p>
+    <h2>Pick Your Tier</h2>
+  </div>
+  <div id="tiers-pin-wrapper">
+    <div class="tiers-track" id="tiers-track">
+      <div class="tier-card tier-1">
+        <div class="tier-num">1</div>
+        <div class="tier-badge">Tier 01</div>
+        <div class="tier-label">Starting Price</div>
+        <div class="tier-price">Under $100</div>
+        <div class="tier-nickname">The Entry Larp</div>
+        <p class="tier-desc">The cleanest way into the game. Dive and field watch-inspired designs that look twice their value. Built for the beginner who knows what's up.</p>
+        <div class="tier-coming">✦ Coming in Drop 1</div>
+      </div>
+      <div class="tier-card tier-2">
+        <div class="tier-num">2</div>
+        <div class="tier-badge">Tier 02</div>
+        <div class="tier-label">Starting Price</div>
+        <div class="tier-price">$100 – $250</div>
+        <div class="tier-nickname">The Daily Larp</div>
+        <p class="tier-desc">Sapphire crystal. Solid bracelet. The watch you reach for every morning without a second thought — because it turns heads without asking permission.</p>
+        <div class="tier-coming">✦ Coming in Drop 1</div>
+      </div>
+      <div class="tier-card tier-3">
+        <div class="tier-num">3</div>
+        <div class="tier-badge">Tier 03</div>
+        <div class="tier-label">Starting Price</div>
+        <div class="tier-price">$300 – $500</div>
+        <div class="tier-nickname">The Flex Larp</div>
+        <p class="tier-desc">Exhibition caseback. Premium finishing. This one starts conversations. A statement piece that earns a second look every single time — guaranteed.</p>
+        <div class="tier-coming">⟐ Coming Soon</div>
+      </div>
+      <div class="tier-card tier-4">
+        <div class="tier-num">4</div>
+        <div class="tier-badge">Tier 04</div>
+        <div class="tier-label">Starting Price</div>
+        <div class="tier-price">$600+</div>
+        <div class="tier-nickname">The God Larp</div>
+        <p class="tier-desc">Top-tier San Martin or equivalent. Collector grade. The kind of watch that doesn't beg for attention — it commands it. For those who know, this says everything.</p>
+        <div class="tier-coming">⟐ Coming Soon</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ PRE-ORDER ═══════════════════ -->
+<section id="preorder">
+  <p class="section-label">Early Access</p>
+  <h2 class="form-heading">Get Early Access — Drop 1</h2>
+  <p class="form-sub">Sign up now and receive an exclusive discount code the moment Drop 1 goes live. First come. First served. No exceptions.</p>
+
+  <form id="preorder-form" onsubmit="handleSubmit(event)">
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" placeholder="Your full name" required>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" placeholder="your@email.com" required>
+    </div>
+    <div class="form-group">
+      <label>Instagram Handle <span style="color:var(--grey-light);font-size:9px;">(optional)</span></label>
+      <input type="text" placeholder="@yourhandle">
+    </div>
+    <div class="radio-group">
+      <label class="group-label">Your Budget</label>
+      <div class="radio-options">
+        <label class="radio-opt">
+          <input type="radio" name="budget" value="under100" required>
+          <span>Under $100</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="budget" value="100-250">
+          <span>$100 – $250</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="budget" value="300-500">
+          <span>$300 – $500</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="budget" value="600plus">
+          <span>$600+</span>
+        </label>
+      </div>
+    </div>
+    <button type="submit" class="btn-submit">JOIN THE LIST</button>
+  </form>
+
+  <div id="voucher" style="display:none; width:100%; max-width:560px;">
+    <div class="voucher-card" id="voucher-card">
+      <div class="voucher-in">You're In.</div>
+      <p style="font-size:14px;color:var(--grey);letter-spacing:0.08em;font-weight:300;">Your spot is locked for Drop 1.</p>
+      <div class="voucher-code-wrap">
+        <div class="voucher-code-label">Your Exclusive Code</div>
+        <div class="voucher-code">LARP15</div>
+      </div>
+      <p class="voucher-off">15% off your first order from Drop 1</p>
+      <a href="#" class="voucher-follow">Follow @larpwatchesgta for the drop date →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<footer>
+  <div class="footer-logo">LARP <span>WATCHES</span> GTA</div>
+  <div class="footer-divider"></div>
+  <div class="footer-tag">Premium look. Real price.</div>
+  <a href="https://instagram.com/larpwatchesgta" class="footer-ig" target="_blank">@larpwatchesgta</a>
+  <div class="footer-divider"></div>
+  <p class="footer-legal">All timepieces are legally manufactured homage watches under their own brand names. We do not sell counterfeit goods.</p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════
+// THREE.JS — WATCH HERO
+// ═══════════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 5);
+
+  // Gold metallic material
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xc9a84c,
+    metalness: 0.85,
+    roughness: 0.15,
+    envMapIntensity: 1.0,
+  });
+
+  const darkMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1a1a,
+    metalness: 0.9,
+    roughness: 0.2,
+  });
+
+  const group = new THREE.Group();
+
+  // Case (thick torus)
+  const caseGeo = new THREE.TorusGeometry(1.0, 0.28, 32, 128);
+  const caseM = new THREE.Mesh(caseGeo, material);
+  group.add(caseM);
+
+  // Dial face
+  const dialGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.06, 64);
+  const dialM = new THREE.Mesh(dialGeo, darkMat);
+  dialM.rotation.x = Math.PI / 2;
+  group.add(dialM);
+
+  // Inner bezel ring
+  const bezelGeo = new THREE.TorusGeometry(0.72, 0.06, 16, 64);
+  const bezelM = new THREE.Mesh(bezelGeo, material);
+  group.add(bezelM);
+
+  // Hour markers
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2;
+    const markerGeo = new THREE.BoxGeometry(0.04, 0.14, 0.03);
+    const marker = new THREE.Mesh(markerGeo, material);
+    marker.position.x = Math.sin(angle) * 0.55;
+    marker.position.y = Math.cos(angle) * 0.55;
+    marker.position.z = 0.04;
+    marker.rotation.z = -angle;
+    group.add(marker);
+  }
+
+  // Crown
+  const crownGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.25, 16);
+  const crownM = new THREE.Mesh(crownGeo, material);
+  crownM.rotation.z = Math.PI / 2;
+  crownM.position.x = 1.32;
+  crownM.position.y = -0.1;
+  group.add(crownM);
+
+  // Hour hand
+  const hourHandGeo = new THREE.BoxGeometry(0.05, 0.38, 0.03);
+  const hourHand = new THREE.Mesh(hourHandGeo, material);
+  hourHand.position.y = 0.15;
+  hourHand.position.z = 0.06;
+  group.add(hourHand);
+
+  // Minute hand
+  const minHandGeo = new THREE.BoxGeometry(0.035, 0.52, 0.03);
+  const minHand = new THREE.Mesh(minHandGeo, material);
+  minHand.position.y = 0.22;
+  minHand.position.z = 0.07;
+  minHand.rotation.z = 1.2;
+  group.add(minHand);
+
+  // Seconds hand
+  const secHandGeo = new THREE.BoxGeometry(0.02, 0.6, 0.02);
+  const secHandMat = new THREE.MeshStandardMaterial({ color: 0xff3333, metalness: 0.5, roughness: 0.4 });
+  const secHand = new THREE.Mesh(secHandGeo, secHandMat);
+  secHand.position.y = 0.25;
+  secHand.position.z = 0.08;
+  secHand.rotation.z = 2.5;
+  group.add(secHand);
+
+  // Lug 1
+  const lugGeo = new THREE.BoxGeometry(0.18, 0.35, 0.22);
+  const lug1 = new THREE.Mesh(lugGeo, material);
+  lug1.position.set(0.65, 1.1, 0);
+  lug1.rotation.z = -0.3;
+  group.add(lug1);
+
+  const lug2 = new THREE.Mesh(lugGeo, material);
+  lug2.position.set(-0.65, 1.1, 0);
+  lug2.rotation.z = 0.3;
+  group.add(lug2);
+
+  const lug3 = new THREE.Mesh(lugGeo, material);
+  lug3.position.set(0.65, -1.1, 0);
+  lug3.rotation.z = 0.3;
+  group.add(lug3);
+
+  const lug4 = new THREE.Mesh(lugGeo, material);
+  lug4.position.set(-0.65, -1.1, 0);
+  lug4.rotation.z = -0.3;
+  group.add(lug4);
+
+  group.rotation.x = 0.3;
+  scene.add(group);
+
+  // Lights
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+  scene.add(ambientLight);
+
+  const keyLight = new THREE.DirectionalLight(0xfff0cc, 2.5);
+  keyLight.position.set(5, 5, 5);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xc9a84c, 1.5);
+  rimLight.position.set(-3, -2, -3);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.PointLight(0xc9a84c, 1.0, 20);
+  fillLight.position.set(0, 0, 4);
+  scene.add(fillLight);
+
+  let mouseX = 0, mouseY = 0;
+  let targetX = 0, targetY = 0;
+
+  window.addEventListener('mousemove', e => {
+    mouseX = (e.clientX / window.innerWidth - 0.5) * 1.5;
+    mouseY = -(e.clientY / window.innerHeight - 0.5) * 1.5;
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.005;
+
+    targetX += (mouseX - targetX) * 0.04;
+    targetY += (mouseY - targetY) * 0.04;
+
+    group.rotation.y = t + targetX * 0.4;
+    group.rotation.x = 0.3 + targetY * 0.3;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ═══════════════════════════════════════════════
+// PARTICLE CANVAS
+// ═══════════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const particles = Array.from({ length: 80 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.2 + 0.3,
+    dx: (Math.random() - 0.5) * 0.2,
+    dy: (Math.random() - 0.5) * 0.2,
+    alpha: Math.random() * 0.4 + 0.1,
+  }));
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(201,168,76,${p.alpha})`;
+      ctx.fill();
+      p.x += p.dx;
+      p.y += p.dy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+    });
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+})();
+
+// ═══════════════════════════════════════════════
+// MARQUEE
+// ═══════════════════════════════════════════════
+const items = ['DROP 1 COMING SOON', 'LIMITED UNITS', 'GTA EXCLUSIVE', 'LARP WATCHES GTA', 'PRE-ORDER NOW'];
+function buildMarquee(id) {
+  const track = document.getElementById(id);
+  const html = items.map(t => `<span class="marquee-item">${t}<span class="dot">·</span></span>`).join('');
+  track.innerHTML = html + html + html + html;
+}
+buildMarquee('marquee-track');
+buildMarquee('marquee-track-2');
+
+// ═══════════════════════════════════════════════
+// GSAP ANIMATIONS
+// ═══════════════════════════════════════════════
+gsap.registerPlugin(ScrollTrigger);
+
+// Hero stagger
+const tl = gsap.timeline({ delay: 0.3 });
+tl.to('.hero-eyebrow', { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0)
+  .to('.hero-headline', { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' }, 0.2)
+  .to('.hero-sub', { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0.5)
+  .to('#countdown-wrapper', { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0.75)
+  .to('.hero-cta-wrap', { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 1.0);
+
+// Set initial positions
+gsap.set(['.hero-eyebrow','.hero-headline','.hero-sub','#countdown-wrapper','.hero-cta-wrap'], { y: 30 });
+
+// Stat cards scroll
+gsap.utils.toArray('.stat-card').forEach((card, i) => {
+  gsap.to(card, {
+    opacity: 1,
+    y: 0,
+    duration: 0.7,
+    ease: 'power3.out',
+    delay: i * 0.15,
+    scrollTrigger: {
+      trigger: card,
+      start: 'top 85%',
+      toggleActions: 'play none none none',
+    }
+  });
+});
+
+// What we do left
+gsap.from('.wwd-left', {
+  opacity: 0,
+  x: -40,
+  duration: 1,
+  ease: 'power3.out',
+  scrollTrigger: {
+    trigger: '.wwd-left',
+    start: 'top 80%',
+  }
+});
+
+// Tiers horizontal scroll (desktop only)
+function initTiersScroll() {
+  if (window.innerWidth <= 768) return;
+  const track = document.getElementById('tiers-track');
+  const wrapper = document.getElementById('tiers-pin-wrapper');
+  const scrollWidth = track.scrollWidth - window.innerWidth + (window.innerWidth * 0.16);
+
+  gsap.to(track, {
+    x: () => -scrollWidth,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: wrapper,
+      start: 'top top',
+      end: () => `+=${scrollWidth}`,
+      scrub: 1,
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    }
+  });
+}
+initTiersScroll();
+
+// 3D tilt on cards
+const isTouchDevice = ('ontouchstart' in window);
+if (!isTouchDevice) {
+  document.querySelectorAll('.tier-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      const rotY = (x / rect.width) * 14;
+      const rotX = -(y / rect.height) * 14;
+      card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.02)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)';
+    });
+  });
+}
+
+// Form section fade
+gsap.from('#preorder', {
+  opacity: 0,
+  y: 40,
+  duration: 1,
+  ease: 'power3.out',
+  scrollTrigger: {
+    trigger: '#preorder',
+    start: 'top 80%',
+  }
+});
+
+// ═══════════════════════════════════════════════
+// FORM SUBMIT
+// ═══════════════════════════════════════════════
+function handleSubmit(e) {
+  e.preventDefault();
+  const form = document.getElementById('preorder-form');
+  const voucher = document.getElementById('voucher');
+  const card = document.getElementById('voucher-card');
+
+  form.style.display = 'none';
+  voucher.style.display = 'flex';
+
+  gsap.to(card, {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    duration: 0.8,
+    ease: 'back.out(1.4)',
+  });
+}
+
+// ═══════════════════════════════════════════════
+// COUNTDOWN TIMER
+// ═══════════════════════════════════════════════
+(function() {
+  const target = new Date('2025-06-01T00:00:00-05:00').getTime();
+
+  const els = {
+    days:  { wrap: document.getElementById('cd-days'),  inner: document.getElementById('num-days')  },
+    hours: { wrap: document.getElementById('cd-hours'), inner: document.getElementById('num-hours') },
+    mins:  { wrap: document.getElementById('cd-mins'),  inner: document.getElementById('num-mins')  },
+    secs:  { wrap: document.getElementById('cd-secs'),  inner: document.getElementById('num-secs')  },
+  };
+
+  const prev = { days: null, hours: null, mins: null, secs: null };
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function flipNum(key, val) {
+    const { inner } = els[key];
+    const padded = pad(val);
+    if (prev[key] === padded) return;
+    prev[key] = padded;
+
+    inner.classList.add('flip');
+    setTimeout(() => {
+      inner.textContent = padded;
+      inner.classList.remove('flip');
+    }, 180);
+  }
+
+  function tick() {
+    const now = Date.now();
+    const diff = target - now;
+
+    if (diff <= 0) {
+      document.getElementById('countdown-wrapper').querySelector('.countdown-blocks').style.display = 'none';
+      document.querySelector('.countdown-label').style.display = 'none';
+      document.querySelector('.countdown-date').style.display = 'none';
+      document.getElementById('countdown-live').style.display = 'block';
+      clearInterval(timer);
+      return;
+    }
+
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+
+    flipNum('days', d);
+    flipNum('hours', h);
+    flipNum('mins', m);
+    flipNum('secs', s);
+  }
+
+  tick();
+  const timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
